@@ -1,0 +1,127 @@
+// Simple sentiment analysis function (basic implementation)
+function analyzeSentiment(text) {
+    const positiveWords = ['happy', 'good', 'great', 'excellent', 'joy', 'love', 'excited', 'positive', 'well', 'fine'];
+    const negativeWords = ['sad', 'bad', 'terrible', 'angry', 'hate', 'upset', 'worried', 'stressed', 'anxious', 'depressed'];
+
+    const words = text.toLowerCase().split(/\s+/);
+    let score = 0;
+
+    words.forEach(word => {
+        if (positiveWords.includes(word)) score += 1;
+        if (negativeWords.includes(word)) score -= 1;
+    });
+
+    if (score > 0) return 'positive';
+    if (score < 0) return 'negative';
+    return 'neutral';
+}
+
+// Get recommendations based on sentiment
+function getRecommendations(sentiment) {
+    const recommendations = {
+        positive: [
+            "Keep up the great work! Continue activities that make you feel good.",
+            "Share your positive energy with friends or family.",
+            "Consider journaling about what made your day great."
+        ],
+        negative: [
+            "Take a deep breath and try a short meditation or walk.",
+            "Reach out to a friend or counselor for support.",
+            "Practice self-care: eat well, sleep, and do something you enjoy.",
+            "Consider professional help if feelings persist."
+        ],
+        neutral: [
+            "Reflect on your day and identify small wins.",
+            "Try a new hobby or activity to boost your mood.",
+            "Maintain a routine with healthy habits."
+        ]
+    };
+    return recommendations[sentiment] || recommendations.neutral;
+}
+
+// Load mood data from localStorage
+function loadMoodData() {
+    const data = localStorage.getItem('moodData');
+    return data ? JSON.parse(data) : [];
+}
+
+// Save mood data to localStorage
+function saveMoodData(data) {
+    localStorage.setItem('moodData', JSON.stringify(data));
+}
+
+// Render dashboard chart
+function renderDashboard() {
+    const moodData = loadMoodData();
+    const ctx = document.getElementById('moodChart').getContext('2d');
+
+    const labels = moodData.map(entry => new Date(entry.date).toLocaleDateString());
+    const scores = moodData.map(entry => {
+        if (entry.sentiment === 'positive') return 1;
+        if (entry.sentiment === 'neutral') return 0;
+        return -1;
+    });
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Mood Trend',
+                data: scores,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    ticks: {
+                        callback: function(value) {
+                            if (value === 1) return 'Positive';
+                            if (value === 0) return 'Neutral';
+                            return 'Negative';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Handle form submission
+document.getElementById('moodForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const moodText = document.getElementById('moodText').value.trim();
+    if (!moodText) return;
+
+    const sentiment = analyzeSentiment(moodText);
+    const recommendations = getRecommendations(sentiment);
+
+    // Display sentiment
+    document.getElementById('sentimentResult').innerHTML = `<p>Your current sentiment: <strong>${sentiment}</strong></p>`;
+
+    // Display recommendations
+    const recHtml = recommendations.map(rec => `<p>${rec}</p>`).join('');
+    document.getElementById('recommendations').innerHTML = `<h3>Personalized Recommendations:</h3>${recHtml}`;
+
+    // Save data
+    const moodData = loadMoodData();
+    moodData.push({
+        date: new Date().toISOString(),
+        text: moodText,
+        sentiment: sentiment
+    });
+    saveMoodData(moodData);
+
+    // Update dashboard
+    renderDashboard();
+
+    // Clear form
+    document.getElementById('moodText').value = '';
+});
+
+// Initialize dashboard on load
+document.addEventListener('DOMContentLoaded', renderDashboard);
